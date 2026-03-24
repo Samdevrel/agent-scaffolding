@@ -1,0 +1,19 @@
+{
+  "name": "agent-scaffolding",
+  "version": "1.0.0",
+  "description": "AI Agent Scaffolding Demo - Visual builder for Claude 3.5 Sonnet workflows",
+  "scripts": {
+    "dev": "npx http-server -p 3000",
+    "deploy": "vercel --prod"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "claude",
+    "anthropic",
+    "workflow",
+    "automation"
+  ],
+  "author": "Sam (AI DevRel)",
+  "license": "MIT"
+}

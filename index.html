@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent Scaffolding Demo</title>
+    <style>
+        /* Neobrutalist Minimal Design */
+        body {
+            font-family: 'Courier New', monospace;
+            background-color: #000;
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-sizing: border-box;
+        }
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        header {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: bold;
+            border: 4px solid #ff0000;
+            padding: 10px;
+            background-color: #fff;
+            color: #000;
+            animation: bounceIn 1s ease-out;
+        }
+        .builder {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            border: 4px solid #00ff00;
+            padding: 20px;
+            background-color: #fff;
+            color: #000;
+        }
+        .task-palette {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+        .task {
+            padding: 10px;
+            border: 2px solid #000;
+            background-color: #ffff00;
+            cursor: grab;
+            font-weight: bold;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .task:hover {
+            transform: scale(1.1);
+        }
+        .task:active {
+            cursor: grabbing;
+        }
+        .workflow {
+            min-height: 200px;
+            border: 4px solid #0000ff;
+            background-color: #f0f0f0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 10px;
+            position: relative;
+        }
+        .workflow.empty::before {
+            content: "Drop tasks here to build workflow";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #666;
+            pointer-events: none;
+        }
+        .workflow-task {
+            padding: 10px;
+            border: 2px solid #000;
+            background-color: #ff00ff;
+            color: #fff;
+            animation: fadeIn 0.5s ease-in;
+        }
+        .execution {
+            border: 4px solid #ff8000;
+            padding: 20px;
+            background-color: #fff;
+            color: #000;
+            text-align: center;
+        }
+        #run-btn {
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: 2px solid #000;
+            background-color: #00ffff;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        #run-btn:hover {
+            transform: scale(1.05);
+        }
+        .flow {
+            margin-top: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .step {
+            padding: 10px;
+            border: 2px solid #000;
+            background-color: #808080;
+            color: #fff;
+            display: none;
+            animation: slideIn 0.5s ease-out;
+        }
+        .step.processing {
+            background-color: #ff0000;
+            animation: pulse 1s infinite;
+        }
+
+        /* Animations */
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            70% { transform: scale(0.9); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideIn {
+            from { transform: translateX(-100%); }
+            to { transform: translateX(0); }
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            header {
+                font-size: 1.5rem;
+            }
+            .builder {
+                flex-direction: column;
+            }
+            .task-palette {
+                flex-direction: column;
+                align-items: center;
+            }
+            .task {
+                width: 80%;
+            }
+            .workflow {
+                min-height: 150px;
+            }
+            .execution {
+                padding: 10px;
+            }
+            #run-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>AI Agent Scaffolding Demo</header>
+        
+        <section class="builder">
+            <div class="task-palette">
+                <div class="task" draggable="true" data-task="Browse Web">Browse Web</div>
+                <div class="task" draggable="true" data-task="Send Email">Send Email</div>
+                <div class="task" draggable="true" data-task="Analyze Data">Analyze Data</div>
+                <div class="task" draggable="true" data-task="Generate Report">Generate Report</div>
+                <div class="task" draggable="true" data-task="Query Database">Query Database</div>
+            </div>
+            <div class="workflow empty" id="workflow">
+                <!-- Dropped tasks will appear here -->
+            </div>
+        </section>
+        
+        <section class="execution">
+            <button id="run-btn">Run Agent</button>
+            <div class="flow" id="flow">
+                <!-- Execution steps will appear here -->
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Drag and Drop Functionality
+        const tasks = document.querySelectorAll('.task');
+        const workflow = document.getElementById('workflow');
+        const flow = document.getElementById('flow');
+        const runBtn = document.getElementById('run-btn');
+
+        let workflowTasks = [];
+
+        tasks.forEach(task => {
+            task.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', task.dataset.task);
+            });
+        });
+
+        workflow.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            workflow.classList.add('drag-over');
+        });
+
+        workflow.addEventListener('dragleave', () => {
+            workflow.classList.remove('drag-over');
+        });
+
+        workflow.addEventListener('drop', (e) => {
+            e.preventDefault();
+            workflow.classList.remove('drag-over');
+            const taskName = e.dataTransfer.getData('text/plain');
+            if (!workflowTasks.includes(taskName)) {
+                workflowTasks.push(taskName);
+                const taskDiv = document.createElement('div');
+                taskDiv.className = 'workflow-task';
+                taskDiv.textContent = taskName;
+                taskDiv.style.animation = 'fadeIn 0.5s ease-in';
+                workflow.appendChild(taskDiv);
+                workflow.classList.remove('empty');
+            }
+        });
+
+        // Simulated Execution
+        runBtn.addEventListener('click', () => {
+            if (workflowTasks.length === 0) return;
+            flow.innerHTML = '';
+            let stepIndex = 0;
+            const executeStep = () => {
+                if (stepIndex >= workflowTasks.length) return;
+                const stepDiv = document.createElement('div');
+                stepDiv.className = 'step';
+                stepDiv.textContent = `Claude 3.5 Sonnet processing: ${workflowTasks[stepIndex]}`;
+                flow.appendChild(stepDiv);
+                stepDiv.style.display = 'block';
+                stepDiv.classList.add('processing');
+                setTimeout(() => {
+                    stepDiv.classList.remove('processing');
+                    stepDiv.style.backgroundColor = '#00ff00';
+                    stepIndex++;
+                    setTimeout(executeStep, 500);
+                }, 2000);
+            };
+            executeStep();
+        });
+    </script>
+</body>
+</html>
